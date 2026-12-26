@@ -1,1 +1,730 @@
-# qu-n-l-b-n-h-ng
+ CREATE DATABASE QLGIAOHANG
+GO
+USE QLGIAOHANG
+GO
+CREATE TABLE KHACHHANG
+(
+	MAKHACHHANG CHAR(10) PRIMARY KEY ,
+	TENCONGTY NVARCHAR(100) NOT NULL ,
+	TENGIAODICH VARCHAR(100) NOT NULL ,
+	DIACHI NVARCHAR(200) NOT NULL ,
+	EMAIL NVARCHAR(50) NOT NULL CHECK(EMAIL LIKE'%@%') UNIQUE,
+	DIENTHOAI VARCHAR(11) NOT NULL CHECK(DIENTHOAI NOT LIKE'%[^0-9]%') UNIQUE,
+	FAX NVARCHAR(15) UNIQUE
+)           
+GO 
+CREATE TABLE NHACUNGCAP 
+(
+	MACONGTY CHAR(10) PRIMARY KEY ,
+	TENCONGTY NVARCHAR(100) NOT NULL ,
+	TENGIAODICH VARCHAR(100) NOT NULL ,
+	DIACHI NVARCHAR(200) NOT NULL ,
+	DIENTHOAI VARCHAR(11) NOT NULL CHECK(DIENTHOAI NOT LIKE'%[^0-9]%') UNIQUE,
+	FAX VARCHAR(15) UNIQUE ,
+	EMAIL NVARCHAR(50) CHECK(EMAIL LIKE'%@%') UNIQUE
+)
+GO 
+CREATE TABLE NHANVIEN 
+(
+	MANHANVIEN CHAR(10) PRIMARY KEY ,
+	HO NVARCHAR(50) NOT NULL ,
+	TEN NVARCHAR(20) NOT NULL ,
+	NGAYSINH DATE NOT NULL ,
+	NGAYLAMVIEC DATE NOT NULL,
+	DIACHI NVARCHAR(200) NOT NULL ,
+	DIENTHOAI VARCHAR(11) NOT NULL CHECK(DIENTHOAI NOT LIKE'%[^0-9]%'),
+	LUONGCOBAN DECIMAL(18,2) NOT NULL CHECK(LUONGCOBAN >= 0 ),
+	PHUCAP DECIMAL(18,2) NOT NULL CHECK(PHUCAP>=0)
+)
+GO
+CREATE TABLE LOAIHANG
+(
+	MALOAIHANG CHAR(10) PRIMARY KEY ,
+	TENLOAIHANG NVARCHAR(100) NOT NULL
+)
+GO
+CREATE TABLE MATHANG 
+(
+	MAHANG CHAR(10) PRIMARY KEY ,
+	TENHANG NVARCHAR(100) NOT NULL ,
+	MACONGTY CHAR(10) FOREIGN KEY REFERENCES NHACUNGCAP(MACONGTY),
+	MALOAIHANG CHAR(10) FOREIGN KEY REFERENCES LOAIHANG(MALOAIHANG),
+	SOLUONG FLOAT NOT NULL CHECK(SOLUONG >= 0),
+	DONVITINH NVARCHAR(20),
+	GIAHANG DECIMAL(18,2) NOT NULL CHECK(GIAHANG >= 0)
+)
+GO
+CREATE TABLE DONDATHANG
+(
+    SOHOADON CHAR(10) PRIMARY KEY,
+    MAKHACHHANG CHAR(10) FOREIGN KEY REFERENCES KHACHHANG(MAKHACHHANG),
+    MANHANVIEN CHAR(10) FOREIGN KEY REFERENCES NHANVIEN(MANHANVIEN),
+    NGAYDATHANG DATE NOT NULL,
+    NGAYGIAOHANG DATE,
+    NGAYCHUYENHANG DATE,
+    NOIGIAOHANG NVARCHAR(200),
+    CONSTRAINT CK_NGAYCHUYENHANG CHECK (NGAYCHUYENHANG >= NGAYDATHANG)
+)
+GO
+CREATE TABLE CHITIETDATHANG
+(
+	SOHOADON CHAR(10) NOT NULL CONSTRAINT FK_SOHOADON FOREIGN KEY REFERENCES DONDATHANG(SOHOADON),
+	MAHANG CHAR(10) FOREIGN KEY REFERENCES MATHANG(MAHANG),
+	GIABAN DECIMAL(18,2) NOT NULL CHECK(GIABAN >= 0),
+	SOLUONG FLOAT NOT NULL CHECK(SOLUONG > 0),
+	MUCGIAMGIA FLOAT NOT NULL CHECK(MUCGIAMGIA >= 0),
+	PRIMARY KEY (SOHOADON,MAHANG)
+)
+GO
+ALTER TABLE CHITIETDATHANG
+ADD CONSTRAINT DF_CHITIETDATHANG_SOLUONG DEFAULT 1 FOR SOLUONG
+ALTER TABLE CHITIETDATHANG
+ADD CONSTRAINT DF_CHITIETDATHANG_MUCGIAMGIA DEFAULT 0 FOR MUCGIAMGIA
+GO
+CREATE TRIGGER TR_NHANVIEN_KIEMTRATUOI
+ON NHANVIEN
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	IF EXISTS (
+		SELECT 1
+		FROM inserted
+		WHERE NGAYSINH > DATEADD(YEAR, -18, CAST(GETDATE() AS DATE))
+		   OR NGAYSINH < DATEADD(YEAR, -61, CAST(GETDATE() AS DATE))
+	)
+	BEGIN
+		RAISERROR(N'Nhân viên phải từ đủ 18 tuổi đến không quá 60 tuổi.', 16, 1)
+		ROLLBACK TRANSACTION
+	END
+END
+GO
+-- 2.1. KHACHHANG (10 dòng)
+INSERT INTO KHACHHANG (MAKHACHHANG, TENCONGTY, TENGIAODICH, DIACHI, EMAIL, DIENTHOAI, FAX) VALUES
+('KH01', N'Công ty Cổ phần Alpha', 'ALPHA', N'12 Lê Lợi, Hà Nội', 'alpha@gmail.com', '0901234561', '02431234561'),
+('KH02', N'Công ty TNHH Beta', 'BETA', N'45 Nguyễn Huệ, TP.HCM', 'beta@gmail.com', '0901234562', '02831234562'),
+('KH03', N'Công ty Gamma', 'GAMMA', N'78 Hùng Vương, Đà Nẵng', 'gamma@gmail.com', '0901234563', '02361234563'),
+('KH04', N'Công ty Delta', 'DELTA', N'90 Trần Phú, Cần Thơ', 'delta@gmail.com', '0901234564', '02921234564'),
+('KH05', N'Tập đoàn Epsilon', 'EPSILON', N'11 Hai Bà Trưng, Hải Phòng', 'epsilon@gmail.com', '0901234565', '02251234565'),
+('KH06', N'Công ty Zeta', 'ZETA', N'23 Pasteur, Nha Trang', 'zeta@gmail.com', '0901234566', '02581234566'),
+('KH07', N'Công ty Theta', 'THETA', N'88 Quang Trung, Huế', 'theta@gmail.com', '0901234567', '02341234567'),
+('KH08', N'Công ty Iota', 'IOTA', N'67 Hoàng Hoa Thám, Bắc Ninh', 'iota@gmail.com', '0901234568', '02221234568'),
+('KH09', N'Công ty Kappa', 'KAPPA', N'54 Lý Thường Kiệt, Vũng Tàu', 'kappa@gmail.com', '0901234569', '02541234569'),
+('KH10', N'Công ty Lambda', 'LAMBDA', N'33 Điện Biên Phủ, Biên Hòa', 'lambda@gmail.com', '0901234570', '02511234570');
+
+-- 2.2. NHACUNGCAP (10 dòng - Có VINAMILK, Việt Tiến, và Công ty Cổ phần Alpha trùng với KH01)
+INSERT INTO NHACUNGCAP (MACONGTY, TENCONGTY, TENGIAODICH, DIACHI, DIENTHOAI, FAX, EMAIL) VALUES
+('NCC01', N'VINAMILK', 'VINAMILK', N'10 Tân Trào, Quận 7, TP.HCM', '0911223341', '02854155551', 'vinamilk@gmail.com'),
+('NCC02', N'Công ty TNHH Unilever Việt Nam', 'UNILEVER', N'KCN Tây Bắc Củ Chi, TP.HCM', '0911223342', '02854155552', 'unilever@gmail.com'),
+('NCC03', N'Công ty Cổ phần Masan', 'MASAN', N'Tầng 12 MPlaza, Q1, TP.HCM', '0911223343', '02854155553', 'masan@gmail.com'),
+('NCC04', N'Công ty Nestle Việt Nam', 'NESTLE', N'KCN Biên Hòa 2, Đồng Nai', '0911223344', '02854155554', 'nestle@gmail.com'),
+('NCC05', N'Công ty TNHH Acecook Việt Nam', 'ACECOOK', N'Lô II-3, KCN Tân Bình, TP.HCM', '0911223345', '02854155555', 'acecook@gmail.com'),
+('NCC06', N'Công ty CP Bánh kẹo Kinh Đô', 'KINHDO', N'138-142 Hai Bà Trưng, Q1, TP.HCM', '0911223346', '02854155556', 'kinhdo@gmail.com'),
+('NCC07', N'Công ty CP Dược Hậu Giang', 'DHG', N'288 Bis Nguyễn Văn Cừ, Cần Thơ', '0911223347', '02854155557', 'dhg@gmail.com'),
+('NCC08', N'Công ty Cổ phần May Việt Tiến', 'VIETTIEN', N'7 Lê Minh Xuân, Tân Bình, TP.HCM', '0911223348', '02854155558', 'viettien@gmail.com'),
+('NCC09', N'Công ty CP Rạng Đông', 'RANGDONG', N'87-89 Hạ Đình, Thanh Xuân, Hà Nội', '0911223349', '02854155559', 'rangdong@gmail.com'),
+('NCC10', N'Công ty Cổ phần Alpha', 'ALPHA', N'12 Lê Lợi, Hoàn Kiếm, Hà Nội', '0911223350', '02854155560', 'ncc_alpha@gmail.com');
+GO
+-- 2.3. NHANVIEN (10 dòng - NV02 và NV08 có cùng ngày sinh 1992-08-20 để test câu n)
+INSERT INTO NHANVIEN (MANHANVIEN, HO, TEN, NGAYSINH, NGAYLAMVIEC, DIACHI, DIENTHOAI, LUONGCOBAN, PHUCAP) VALUES
+('NV01', N'Nguyễn Văn', N'An', '1990-05-15', '2015-06-01', N'12 Hoàng Diệu, Hà Nội', '0981111111', 12000000, 1500000),
+('NV02', N'Trần Thị', N'Bình', '1992-08-20', '2017-09-15', N'34 Hai Bà Trưng, Hà Nội', '0981111112', 11000000, 1200000),
+('NV03', N'Lê Hoàng', N'Cường', '1988-03-10', '2013-04-10', N'56 Cầu Giấy, Hà Nội', '0981111113', 15000000, 2000000),
+('NV04', N'Phạm Thu', N'Dung', '1995-12-01', '2020-01-05', N'78 Giải Phóng, Hà Nội', '0981111114', 9500000, 1000000),
+('NV05', N'Hoàng Minh', N'Đức', '1991-07-25', '2016-08-20', N'90 Kim Mã, Hà Nội', '0981111115', 13000000, 1500000),
+('NV06', N'Đỗ Thanh', N'Hương', '1985-02-14', '2010-03-01', N'15 Xã Đàn, Hà Nội', '0981111116', 16000000, 2500000),
+('NV07', N'Vũ Quốc', N'Khánh', '1998-11-30', '2022-12-01', N'27 Láng Hạ, Hà Nội', '0981111117', 8500000, 800000),
+('NV08', N'Bùi Minh', N'Long', '1992-08-20', '2019-10-10', N'39 Chùa Bộc, Hà Nội', '0981111118', 10500000, 1100000),
+('NV09', N'Ngô Phương', N'Mai', '1996-04-18', '2021-05-15', N'41 Tôn Đức Thắng, Hà Nội', '0981111119', 9000000, 900000),
+('NV10', N'Đặng Tuấn', N'Nam', '1987-10-05', '2012-11-01', N'83 Nguyễn Trãi, Hà Nội', '0981111120', 14000000, 1800000);
+
+GO
+-- 2.4. LOAIHANG (10 dòng)
+INSERT INTO LOAIHANG (MALOAIHANG, TENLOAIHANG) VALUES
+('LH01', N'Sữa và các chế phẩm từ sữa'),
+('LH02', N'Bánh kẹo thực phẩm ngọt'),
+('LH03', N'Mì gói và đồ hộp ăn liền'),
+('LH04', N'Nước giải khát và đồ uống'),
+('LH05', N'Hóa phẩm giặt tẩy và vệ sinh'),
+('LH06', N'Gia vị và dầu ăn'),
+('LH07', N'Thiết bị chiếu sáng gia dụng'),
+('LH08', N'Dược phẩm và thực phẩm chức năng'),
+('LH09', N'May mặc thời trang'),
+('LH10', N'Đồ gia dụng inox');
+
+-- 2.5. MATHANG (10 dòng - Đã có Sữa hộp XYZ, hàng giá > 100000 & SL < 50, và hàng của Việt Tiến)
+INSERT INTO MATHANG (MAHANG, TENHANG, MACONGTY, MALOAIHANG, SOLUONG, DONVITINH, GIAHANG) VALUES
+('MH01', N'Sữa chua Vinamilk 100g', 'NCC01', 'LH01', 500, N'Hộp', 7000),
+('MH02', N'Sữa hộp XYZ', 'NCC01', 'LH01', 300, N'Hộp', 35000),
+('MH03', N'Dầu gội Clear 650g', 'NCC02', 'LH05', 30, N'Chai', 145000),
+('MH04', N'Nước mắm Nam Ngư 750ml', 'NCC03', 'LH06', 450, N'Chai', 38000),
+('MH05', N'Cà phê hòa tan Nescafe 3in1', 'NCC04', 'LH04', 250, N'Hộp', 62000),
+('MH06', N'Mì Hảo Hảo Tôm Chua Cay', 'NCC05', 'LH03', 1000, N'Gói', 4500),
+('MH07', N'Bánh AFC Dinh Dưỡng Vị Rau', 'NCC06', 'LH02', 180, N'Hộp', 28000),
+('MH08', N'Thuốc hạ sốt Hapacol 500mg', 'NCC07', 'LH08', 60, N'Hộp', 42000),
+('MH09', N'Áo sơ mi nam Việt Tiến', 'NCC08', 'LH09', 40, N'Chiếc', 350000),
+('MH10', N'Bóng đèn LED Rạng Đông 9W', 'NCC09', 'LH07', 0, N'Cái', 45000);
+
+-- 2.6. DONDATHANG (10 dòng - Có dòng NULL ở NGAYCHUYENHANG và NOIGIAOHANG để test UPDATE 1 & 3)
+INSERT INTO DONDATHANG (SOHOADON, MAKHACHHANG, MANHANVIEN, NGAYDATHANG, NGAYGIAOHANG, NGAYCHUYENHANG, NOIGIAOHANG) VALUES
+('HD01', 'KH01', 'NV01', '2022-03-15', '2022-03-20', '2022-03-18', N'12 Lê Lợi, Hà Nội'),
+('HD02', 'KH02', 'NV01', '2022-07-20', '2022-07-25', NULL, NULL),
+('HD03', 'KH03', 'NV02', '2022-11-10', '2022-11-15', '2022-11-12', N'78 Hùng Vương, Đà Nẵng'),
+('HD04', 'KH04', 'NV03', '2023-01-05', '2023-01-10', '2023-01-07', N'90 Trần Phú, Cần Thơ'),
+('HD05', 'KH05', 'NV04', '2023-05-18', '2023-05-23', NULL, NULL),
+('HD06', 'KH06', 'NV05', '2023-08-22', '2023-08-27', '2023-08-25', N'23 Pasteur, Nha Trang'),
+('HD07', 'KH07', 'NV06', '2023-10-12', '2023-10-17', '2023-10-15', N'88 Quang Trung, Huế'),
+('HD08', 'KH08', 'NV07', '2024-02-10', '2024-02-15', '2024-02-12', N'67 Hoàng Hoa Thám, Bắc Ninh'),
+('HD09', 'KH01', 'NV08', '2008-04-12', '2008-04-17', '2008-04-15', N'12 Lê Lợi, Hà Nội'),
+('HD10', 'KH02', 'NV09', '2009-09-05', '2009-09-10', '2009-09-07', N'45 Nguyễn Huệ, TP.HCM');
+
+-- 2.7. CHITIETDATHANG (10 dòng - MUCGIAMGIA để theo phần trăm 5, 10 để khớp công thức chia 100 của đề)
+INSERT INTO CHITIETDATHANG (SOHOADON, MAHANG, GIABAN, SOLUONG, MUCGIAMGIA) VALUES
+('HD01', 'MH01', 7500, 80, 0),
+('HD01', 'MH02', 36000, 40, 5),
+('HD02', 'MH06', 4800, 150, 10),
+('HD03', 'MH03', 150000, 20, 0),
+('HD04', 'MH04', 40000, 30, 0),
+('HD05', 'MH05', 65000, 25, 0),
+('HD06', 'MH07', 30000, 50, 5),
+('HD07', 'MH08', 45000, 15, 0),
+('HD08', 'MH09', 360000, 60, 0),
+('HD09', 'MH01', 6500, 10, 0);
+GO
+
+-- =============================================================================
+-- 3 - MỤC I: SỬ DỤNG CÂU LỆNH UPDATE
+-- =============================================================================
+
+-- 1. Cập nhật lại giá trị trường NGAYCHUYENHANG của những bản ghi có NGAYCHUYENHANG chưa xác định (NULL) bằng NGAYDATHANG
+UPDATE DONDATHANG
+SET NGAYCHUYENHANG = NGAYDATHANG
+WHERE NGAYCHUYENHANG IS NULL;
+GO
+
+-- 2. Tăng số lượng hàng của những mặt hàng do công ty [VINAMILK] cung cấp lên gấp đôi
+UPDATE MATHANG
+SET SOLUONG = SOLUONG * 2
+WHERE MACONGTY IN (
+    SELECT MACONGTY 
+    FROM NHACUNGCAP 
+    WHERE TENCONGTY = N'VINAMILK' OR TENGIAODICH = 'VINAMILK'
+);
+GO
+
+-- 3. Cập nhật giá trị trường NOIGIAOHANG bằng địa chỉ của khách hàng đối với những đơn đặt hàng chưa xác định được nơi giao hàng (NULL)
+UPDATE DDH
+SET DDH.NOIGIAOHANG = KH.DIACHI
+FROM DONDATHANG DDH
+INNER JOIN KHACHHANG KH ON DDH.MAKHACHHANG = KH.MAKHACHHANG
+WHERE DDH.NOIGIAOHANG IS NULL;
+GO
+
+-- 4. Cập nhật lại dữ liệu trong bảng KHACHHANG sao cho nếu tên công ty và tên giao dịch trùng với một nhà cung cấp nào đó thì địa chỉ, điện thoại, fax phải giống nhau
+UPDATE KH
+SET 
+    KH.DIACHI = NCC.DIACHI,
+    KH.DIENTHOAI = NCC.DIENTHOAI,
+    KH.FAX = NCC.FAX
+FROM KHACHHANG KH
+INNER JOIN NHACUNGCAP NCC 
+    ON KH.TENGIAODICH = NCC.TENGIAODICH AND KH.TENCONGTY = NCC.TENCONGTY;
+GO
+
+-- 5. Tăng lương lên gấp rưỡi cho những nhân viên bán được số lượng hàng nhiều hơn 100 trong năm 2022
+UPDATE NHANVIEN
+SET LUONGCOBAN = LUONGCOBAN * 1.5
+WHERE MANHANVIEN IN (
+    SELECT DDH.MANHANVIEN
+    FROM DONDATHANG DDH
+    INNER JOIN CHITIETDATHANG CT ON DDH.SOHOADON = CT.SOHOADON
+    WHERE YEAR(DDH.NGAYDATHANG) = 2022
+    GROUP BY DDH.MANHANVIEN
+    HAVING SUM(CT.SOLUONG) > 100
+);
+GO
+
+-- 6 & 7. Tăng phụ cấp lên bằng 50% lương cho những nhân viên bán được hàng nhiều nhất
+UPDATE NHANVIEN
+SET PHUCAP = LUONGCOBAN * 0.5
+WHERE MANHANVIEN IN (
+    SELECT TOP 1 WITH TIES DDH.MANHANVIEN
+    FROM DONDATHANG DDH
+    INNER JOIN CHITIETDATHANG CT ON DDH.SOHOADON = CT.SOHOADON
+    GROUP BY DDH.MANHANVIEN
+    ORDER BY SUM(CT.SOLUONG) DESC
+);
+GO
+
+-- 8. Giảm 25% lương của những nhân viên trong năm 2023 không lập được bất kỳ đơn đặt hàng nào
+UPDATE NHANVIEN
+SET LUONGCOBAN = LUONGCOBAN * 0.75
+WHERE MANHANVIEN NOT IN (
+    SELECT DISTINCT MANHANVIEN
+    FROM DONDATHANG
+    WHERE YEAR(NGAYDATHANG) = 2023 AND MANHANVIEN IS NOT NULL
+);
+GO
+-- =============================================================================
+-- MỤC II: SỬ DỤNG CÂU LỆNH DELETE
+-- =============================================================================
+
+-- 1. Xoá khỏi bảng NHANVIEN những nhân viên đã làm việc trong công ty quá 40 năm
+DELETE FROM NHANVIEN
+WHERE DATEDIFF(YEAR, NGAYLAMVIEC, GETDATE()) > 40
+  AND MANHANVIEN NOT IN (SELECT DISTINCT MANHANVIEN FROM DONDATHANG WHERE MANHANVIEN IS NOT NULL);
+GO
+
+-- 2. Xoá những đơn đặt hàng trước năm 2010 ra khỏi cơ sở dữ liệu
+-- (Xóa bảng con CHITIETDATHANG trước để không vi phạm ràng buộc FK)
+DELETE FROM CHITIETDATHANG
+WHERE SOHOADON IN (
+    SELECT SOHOADON 
+    FROM DONDATHANG 
+    WHERE YEAR(NGAYDATHANG) < 2010
+);
+DELETE FROM DONDATHANG
+WHERE YEAR(NGAYDATHANG) < 2010;
+GO
+
+-- 3. Xoá khỏi bảng LOAIHANG những loại hàng hiện không có mặt hàng
+DELETE FROM LOAIHANG
+WHERE MALOAIHANG NOT IN (
+    SELECT DISTINCT MALOAIHANG 
+    FROM MATHANG 
+    WHERE MALOAIHANG IS NOT NULL
+); 
+GO
+-- 4. Xoá khỏi bảng KHACHHANG những khách hàng hiện không có bất kỳ đơn đặt hàng nào cho công ty
+DELETE FROM KHACHHANG
+WHERE MAKHACHHANG NOT IN (
+    SELECT DISTINCT MAKHACHHANG 
+    FROM DONDATHANG 
+    WHERE MAKHACHHANG IS NOT NULL
+);
+GO
+-- 5. Xoá khỏi bảng MATHANG những mặt hàng có số lượng bằng 0 và không được đặt mua trong bất kỳ đơn đặt hàng nào
+DELETE FROM MATHANG
+WHERE SOLUONG = 0 
+  AND MAHANG NOT IN (
+      SELECT DISTINCT MAHANG 
+      FROM CHITIETDATHANG 
+      WHERE MAHANG IS NOT NULL
+  );
+GO
+--=============BÀI TẬP SELECT================
+--a) cho biết danh sách các đối tác cung cấp hàng cho công ty
+SELECT *
+FROM NHACUNGCAP
+
+GO
+ -- b) cho biết mã hàng , tên hàng và số lượng của các mặt hàng hiện có trong công ty
+SELECT MAHANG , TENHANG ,SOLUONG 
+FROM MATHANG 
+WHERE SOLUONG>0
+
+GO
+--C) họ tên địa chỉ và năm bắt đầu làm việc của các nhân viên trong công ty
+SELECT HO+' '+TEN AS [HỌ TÊN NHÂN VIÊN], DIACHI, YEAR(NGAYLAMVIEC) AS [NĂM BẮT ĐẦU LÀM VIỆC]
+FROM NHANVIEN
+
+GO
+-- d) Địa chỉ và điện thoại của nhà cung cấp có tên giao dịch VINAMILK
+SELECT DIACHI, DIENTHOAI
+FROM NHACUNGCAP
+WHERE TENGIAODICH ='VINAMILK'
+GO
+
+-- e) Mã hàng và tên hàng của các mặt hàng có giá lớn hơn 100000
+-- và số lượng hiện có ít hơn 50
+SELECT MAHANG, TENHANG
+FROM MATHANG
+WHERE GIAHANG > 100000
+    AND SOLUONG < 50
+GO
+
+-- f) Cho biết mỗi mặt hàng trong công ty do ai cung cấp
+SELECT MH.MAHANG, MH.TENHANG, NCC.TENCONGTY
+FROM MATHANG MH, NHACUNGCAP NCC
+WHERE MH.MACONGTY = NCC.MACONGTY
+GO
+
+-- g) Công ty Việt Tiến đã cung cấp những mặt hàng nào?
+SELECT MH.MAHANG, MH.TENHANG
+FROM MATHANG MH, NHACUNGCAP NCC
+WHERE MH.MACONGTY = NCC.MACONGTY
+    AND NCC.TENCONGTY LIKE N'%Việt Tiến%'
+GO
+
+-- h) Loại hàng thực phẩm do những công ty nào cung cấp
+-- và địa chỉ của các công ty đó là gì?
+SELECT DISTINCT LH.TENLOAIHANG, NCC.TENCONGTY, NCC.DIACHI
+FROM LOAIHANG LH, MATHANG MH, NHACUNGCAP NCC
+WHERE LH.MALOAIHANG = MH.MALOAIHANG
+    AND MH.MACONGTY = NCC.MACONGTY
+    AND LH.TENLOAIHANG LIKE N'%thực phẩm%'
+GO
+
+-- i) Những khách hàng nào (tên giao dịch) đã đặt mua mặt hàng Sữa hộp XYZ?
+SELECT DISTINCT  KH.TENGIAODICH 
+FROM KHACHHANG KH, DONDATHANG DH, CHITIETDATHANG CT, MATHANG MH
+WHERE KH.MAKHACHHANG = DH.MAKHACHHANG
+    AND DH.SOHOADON = CT.SOHOADON
+    AND CT.MAHANG = MH.MAHANG
+    AND MH.TENHANG = N'Sữa hộp XYZ'
+GO
+--=============================
+
+--j đơn đặt hàng số 1 do ai đặt và do nhân viên nào lập thời gian địa điểm giao hàng ở đâu
+SELECT DH.MAKHACHHANG , TENCONGTY , DH.MANHANVIEN , HO+' '+TEN AS "HỌ TÊN NHÂN VIÊN" ,NGAYDATHANG,NGAYGIAOHANG,NGAYCHUYENHANG,NOIGIAOHANG
+FROM KHACHHANG KH , DONDATHANG DH , NHANVIEN NV 
+WHERE KH.MAKHACHHANG=DH.MAKHACHHANG AND DH.MANHANVIEN=NV.MANHANVIEN AND SOHOADON='HD01'
+GO 
+--k HÃY CHO BIẾT SỐ TIỀN LƯỢNG MÀ MỖI CÔNG TY PHẢI TRẢ CHO MỖI NHÂN VIÊN LÀ BAO NHIÊU
+SELECT MANHANVIEN,HO + ' ' + TEN AS [HỌ TÊN NHÂN VIÊN], LUONGCOBAN + ISNULL(PHUCAP, 0) AS [LƯƠNG]
+FROM NHANVIEN
+GO
+-- L TRONG ĐƠN ĐẶT HÀNG SỐ 3 MUA NHỮNG MẶT HÀNG NÀO VÀ SỐ TIỀN KHÁCH HÀNG PHẢI TRẢ CHO MỖI MẶT HÀNG LÀ BAO NHIÊU
+SELECT CT.MAHANG, MT.TENHANG,
+       (CT.SOLUONG * CT.GIABAN - CT.SOLUONG * CT.GIABAN * CT.MUCGIAMGIA) / 100 AS [SỐ TIỀN KHÁCH TRẢ]
+FROM CHITIETDATHANG CT, MATHANG MT
+WHERE CT.MAHANG = MT.MAHANG
+    AND CT.SOHOADON = 'HD03'
+GO
+
+-- m) NHỮNG KHÁCH HÀNG CŨNG LÀ ĐỐI TÁC CUNG CẤP HÀNG CỦA CÔNG TY
+-- So sánh TENGIAODICH của KHACHHANG với TENGIAODICH của NHACUNGCAP
+SELECT DISTINCT KH.MAKHACHHANG, KH.TENCONGTY, KH.TENGIAODICH
+FROM KHACHHANG KH, NHACUNGCAP NCC
+WHERE KH.TENGIAODICH = NCC.TENGIAODICH
+GO
+
+-- n) NHỮNG NHÂN VIÊN CÓ CÙNG NGÀY SINH
+SELECT NV.MANHANVIEN, NV.HO + ' ' + NV.TEN AS [HỌ TÊN NHÂN VIÊN], NV.NGAYSINH
+FROM NHANVIEN NV
+WHERE NV.NGAYSINH IN
+(
+    SELECT NGAYSINH
+    FROM NHANVIEN
+    GROUP BY NGAYSINH
+    HAVING COUNT(*) > 1
+)
+GO
+
+-- o) NHỮNG ĐƠN ĐẶT HÀNG GIAO NGAY TẠI CÔNG TY ĐẶT HÀNG
+SELECT DH.SOHOADON, KH.TENCONGTY, DH.NOIGIAOHANG
+FROM DONDATHANG DH, KHACHHANG KH
+WHERE DH.MAKHACHHANG = KH.MAKHACHHANG
+    AND DH.NOIGIAOHANG = KH.DIACHI
+GO
+
+-- p) THÔNG TIN CỦA KHÁCH HÀNG VÀ NHÀ CUNG CẤP
+SELECT TENCONGTY, TENGIAODICH, DIACHI, DIENTHOAI
+FROM KHACHHANG
+UNION
+SELECT TENCONGTY, TENGIAODICH, DIACHI, DIENTHOAI
+FROM NHACUNGCAP
+GO
+
+-- q) NHỮNG MẶT HÀNG CHƯA TỪNG ĐƯỢC KHÁCH HÀNG ĐẶT MUA
+-- (Sẽ còn những mặt hàng chưa đặt có SOLUONG > 0 nếu có, hoặc bạn có thể test trước khi chạy lệnh DELETE số 5)
+SELECT MH.MAHANG, MH.TENHANG
+FROM MATHANG MH
+WHERE MH.MAHANG NOT IN
+(
+    SELECT CT.MAHANG
+    FROM CHITIETDATHANG CT
+    WHERE CT.MAHANG IS NOT NULL
+)
+GO
+
+-- r) NHỮNG NHÂN VIÊN CHƯA TỪNG LẬP ĐƠN ĐẶT HÀNG
+SELECT NV.MANHANVIEN, NV.HO + ' ' + NV.TEN AS [HỌ TÊN NHÂN VIÊN]
+FROM NHANVIEN NV
+WHERE NV.MANHANVIEN NOT IN
+(
+    SELECT DH.MANHANVIEN
+    FROM DONDATHANG DH
+    WHERE DH.MANHANVIEN IS NOT NULL
+)
+GO
+--S NHỮNG NHÂN VIÊN NÀO CỦA CÔNG TY CÓ LƯƠNG CƠ BẢN CAO NHẤT
+SELECT TOP 1 MANHANVIEN, HO +' '+TEN ,  LUONGCOBAN
+FROM NHANVIEN
+ORDER BY LUONGCOBAN DESC
+
+GO
+--t)Tổng số tiền mà khách hàng phải trả cho mỗi đơn đặt hàng là bao nhiêu?
+SELECT KH.MAKHACHHANG, KH.TENCONGTY, DDH.SOHOADON,SUM(SOLUONG*GIABAN*(1-MUCGIAMGIA/100)) AS [TỔNG SỐ TIỀN PHẢI TRẢ ]
+FROM KHACHHANG KH, DONDATHANG DDH ,CHITIETDATHANG CT
+WHERE KH.MAKHACHHANG=DDH.MAKHACHHANG AND DDH.SOHOADON=CT.SOHOADON 
+GROUP BY KH.MAKHACHHANG,KH.TENCONGTY, DDH.SOHOADON
+
+--u)Trong năm 2023, những mặt hàng nào chỉ được đặt mua đúng một lần.
+SELECT CT.MAHANG , MH.TENHANG
+FROM DONDATHANG DDH , MATHANG MH ,CHITIETDATHANG CT
+WHERE DDH.SOHOADON=CT.SOHOADON AND CT.MAHANG=MH.MAHANG
+    AND YEAR(DDH.NGAYDATHANG) = 2023
+GROUP BY CT.MAHANG , MH.TENHANG
+HAVING COUNT(*)=1
+GO
+--v)Hãy cho biết mỗi một khách hàng đã phải bỏ ra bao nhiêu tiền để đặt mua hàng của công ty?
+SELECT KH.MAKHACHHANG,KH.TENCONGTY ,SUM(CT.SOLUONG * CT.GIABAN * (1 - CT.MUCGIAMGIA / 100)) AS [TỔNG TIỀN]
+FROM KHACHHANG KH, DONDATHANG DDH, CHITIETDATHANG CT
+WHERE KH.MAKHACHHANG = DDH.MAKHACHHANG
+      AND DDH.SOHOADON = CT.SOHOADON
+GROUP BY KH.MAKHACHHANG, KH.TENCONGTY
+--w)Mỗi một nhân viên của công ty đã lập  bao nhiêu đơn đặt hàng (nếu nhân viên chưa hề lập một hoá đơn nào thì cho kết quả là 0) 
+SELECT NV.MANHANVIEN,NV.HO + ' ' + NV.TEN AS [HỌ TÊN NHÂN VIÊN], COUNT(DDH.SOHOADON) AS [SỐ ĐƠN HÀNG]
+FROM NHANVIEN NV
+LEFT JOIN DONDATHANG DDH
+ON NV.MANHANVIEN = DDH.MANHANVIEN
+GROUP BY NV.MANHANVIEN, NV.HO, NV.TEN
+--x)Cho biết tổng số tiền hàng mà cửa hàng thu được trong mỗi tháng của năm 2023 (thời được gian tính theo ngày đặt hàng). 
+SELECT MONTH(DDH.NGAYDATHANG) AS [THÁNG], SUM(CT.SOLUONG * CT.GIABAN * (1 - CT.MUCGIAMGIA / 100)) AS [TỔNG TIỀN]
+FROM DONDATHANG DDH, CHITIETDATHANG CT
+WHERE DDH.SOHOADON = CT.SOHOADON
+      AND YEAR(DDH.NGAYDATHANG) = 2023
+GROUP BY MONTH(DDH.NGAYDATHANG)
+go
+--y) Hãy cho biết tổng số tiền lời mà công ty thu  được từ mỗi mặt hàng trong năm 2023.
+SELECT MH.MAHANG,
+       MH.TENHANG,
+       ISNULL(SUM(CT.SOLUONG * CT.GIABAN * (1 - CT.MUCGIAMGIA / 100) - CT.SOLUONG * MH.GIAHANG), 0) AS [TIỀN LỜI]
+FROM MATHANG MH
+LEFT JOIN (CHITIETDATHANG CT INNER JOIN DONDATHANG DDH
+        ON CT.SOHOADON = DDH.SOHOADON
+        AND YEAR(DDH.NGAYDATHANG) = 2023
+)
+ON MH.MAHANG = CT.MAHANG
+GROUP BY MH.MAHANG, MH.TENHANG
+GO
+--z)Hãy cho biết tổng số lượng hàng của mỗi mặt hàng mà công ty đã có (tổng số lượng hàng hiện có và đã bán).
+SELECT MH.MAHANG, MH.TENHANG,MH.SOLUONG + ISNULL(SUM(CT.SOLUONG), 0) AS [TỔNG SỐ LƯỢNG]
+FROM MATHANG MH
+LEFT JOIN CHITIETDATHANG CT ON MH.MAHANG = CT.MAHANG
+GROUP BY MH.MAHANG, MH.TENHANG, MH.SOLUONG
+--======================================
+--===============TUẦN 11================
+--BÀI 1 ,Tạo thủ tục lưu trữ để thông qua thủ tục này có thể bổ sung thêm một bản ghi mới cho bảng MATHANG (thủ tục phải thực hiện kiểm tra tính hợp lệ của dữ liệu cần bổ sung: không trùng khoá chính và đảm bảo toàn vẹn tham chiếu) 
+CREATE PROC BOSUNG
+@MAHANG CHAR(10),
+@TENHANG CHAR(100),
+@MACONGTY CHAR(10),
+@MALOAIHANG CHAR(10),
+@SOLUONG FLOAT ,
+@DONVITINH NVARCHAR(20),
+@GIAHANG DECIMAL(18,2) 
+AS
+BEGIN
+IF NOT EXISTS(SELECT * FROM NHACUNGCAP WHERE MACONGTY=@MACONGTY)
+    BEGIN
+        PRINT N'MÃ CÔNG TY KHÔNG HỢP LỆ'
+    END
+ELSE
+    IF NOT EXISTS(SELECT * FROM LOAIHANG WHERE MALOAIHANG=@MALOAIHANG)
+        BEGIN
+            PRINT N'MÃ LOẠI HÀNG KHÔNG HỢP LỆ'
+        END
+    ELSE
+        BEGIN
+            IF EXISTS(SELECT * FROM MATHANG WHERE MAHANG=@MAHANG )
+               BEGIN
+                PRINT N'MÃ HÀNG KHÔNG TỒN TẠI '
+               END
+            ELSE
+                BEGIN
+                    INSERT INTO MATHANG(MAHANG, TENHANG, MACONGTY, MALOAIHANG, SOLUONG, DONVITINH, GIAHANG)
+	                VALUES(@MAHANG, @TENHANG, @MACONGTY, @MALOAIHANG, @SOLUONG, @DONVITINH, @GIAHANG)
+                    PRINT N'Thêm mặt hàng thành công'
+                END
+        END
+END
+--GỌI THỦ TỤC
+EXEC BOSUNG 'MH100', N'Bánh quy', 'NCC03', 'LH01', 100, N'Hộp', 25000
+--BÀI 2,Tạo thủ tục lưu trữ có chức năng thống kê tổng số lượng hàng bán được của một mặt hàng có mã bất kỳ (mã mặt hàng cần thống kê là tham số của thủ tục
+GO
+CREATE PROC THONGKE
+@MAHANG CHAR(5)
+AS
+BEGIN
+    IF NOT EXISTS(SELECT * FROM MATHANG WHERE MAHANG=@MAHANG)
+        PRINT N'MÃ HÀNG KHÔNG TỒN TẠI'
+    ELSE
+        SELECT @MAHANG AS MAHANG, ISNULL(SUM(SOLUONG),0) AS TỐNGLUONGBAN
+        FROM CHITIETDATHANG
+        WHERE MAHANG=@MAHANG
+END
+GO
+EXEC THONGKE 'MH04'
+--BÀI 3, Viết hàm trả về một bảng trong đó cho biết tổng số lượng hàng bán được của mỗi mặt hàng. Sử dụng hàm này để thống kê xem tổng số lượng hàng (hiện có và đã bán) của mỗi mặt hàng là bao nhiêu.
+CREATE PROC TONGSOBANDUOC
+AS
+BEGIN
+    SELECT MH.MAHANG , MH.TENHANG, MH.SOLUONG AS [SỐ LƯỢNG HIỆN CÓ], ISNULL(SUM(CT.SOLUONG),0) AS [SỐ LƯỢNG ĐÃ BÁN]
+    FROM MATHANG AS MH LEFT JOIN CHITIETDATHANG AS CT ON MH.MAHANG=CT.MAHANG
+    GROUP BY MH.MAHANG, MH.TENHANG , MH.SOLUONG
+END
+-- GỌI THỦ TỤC
+EXEC TONGSOBANDUOC
+--=============== TUẦN 12,13 – TRIGGER – TRANSACTION=======================
+GO 
+--1,Viết TRIGGER cho bảng CHITIETDATHANG thực hiện các yêu cầu sau: 
+-->>Khi thêm mới (INSERT) một chi tiết đặt hàng: 
+--A,Nếu số lượng tồn kho lớn hơn hoặc bằng số lượng bán ra → cho phép thêm dữ liệu và tự động giảm số lượng hàng tồn kho. 
+CREATE TRIGGER TGCHITIETDATHANG_INSERT
+ON CHITIETDATHANG 
+AFTER INSERT
+AS
+BEGIN
+               IF EXISTS (SELECT *
+               FROM MATHANG AS MH JOIN INSERTED AS I ON MH.MAHANG=I.MAHANG
+               WHERE MH.SOLUONG < I.SOLUONG)
+        BEGIN
+            PRINT 'SO LUONG VUOT QUA'
+             ROLLBACK TRANSACTION
+        END
+    ELSE
+        BEGIN
+            UPDATE MH
+            SET SOLUONG = MH.SOLUONG - I.SOLUONG
+            FROM MATHANG AS MH JOIN INSERTED AS I ON MH.MAHANG=I.MAHANG
+        END
+END
+go
+INSERT INTO CHITIETDATHANG
+VALUES ('HD01','MH06',145000,2000,0)
+SELECT * FROM MATHANG
+SELECT * FROM CHITIETDATHANG
+GO
+--B,- Khi cập nhật (UPDATE) số lượng hàng bán: Kiểm tra số lượng bán phải lớn hơn hoặc bằng 1 và không được vượt quá số lượng hàng tồn kho có thể bán. 
+--Nếu dữ liệu hợp lệ → tự động điều chỉnh lại số lượng hàng tồn kho (tăng hoặc giảm tương ứng với số lượng thay đổi). 
+--Ngược lại → hủy bỏ thao tác cập nhật.
+CREATE TRIGGER TGCHITIETDATHANG_UPDATE
+ON CHITIETDATHANG
+AFTER UPDATE 
+AS
+BEGIN
+    IF EXISTS ( SELECT * FROM MATHANG AS MH , INSERTED AS I, DELETED AS D
+    WHERE MH.MAHANG=I.MAHANG AND MH.MAHANG=D.MAHANG AND (I.SOLUONG<1 OR I.SOLUONG-D.SOLUONG>MH.SOLUONG) )
+    BEGIN
+        PRINT 'SO LUONG CON LẠI KHONG HOP LE'
+        ROLLBACK TRANSACTION;
+    END
+    ELSE
+        BEGIN
+            UPDATE MATHANG
+            SET SOLUONG=MATHANG.SOLUONG-(I.SOLUONG-D.SOLUONG)
+            FROM INSERTED AS I JOIN DELETED AS D ON I.MAHANG=D.MAHANG
+            WHERE MATHANG.MAHANG=I.MAHANG
+        END
+END
+UPDATE CHITIETDATHANG
+SET SOLUONG=50000
+WHERE MAHANG='MH03'
+AND SOHOADON='HD01'
+SELECT * FROM CHITIETDATHANG
+select * from MATHANG
+GO
+--C,Khi xóa (DELETE) một chi tiết đặt hàng: 
+--Tự động cộng trả số lượng hàng đã bán vào số lượng tồn kho trong bảng MATHANG. 
+--Đảm bảo số lượng hàng tồn kho được cập nhật chính xác sau khi xóa chi tiết đặt hàng. 
+CREATE TRIGGER TGCHITIETMATHANG_DELETE
+ON CHITIETDATHANG
+AFTER DELETE
+AS
+BEGIN
+    UPDATE MATHANG
+    SET SOLUONG=MATHANG.SOLUONG+D.SOLUONG
+    FROM DELETED AS D
+    WHERE MATHANG.MAHANG=D.MAHANG
+END
+SELECT * FROM MATHANG
+
+SELECT * FROM CHITIETDATHANG
+GO
+--2,Viết trigger cho bảng CHITIETDATHANG để sao cho chỉ chấp nhận giá hàng bán ra phải nhỏ hơn hoặc bằng giá gốc (giá của mặt hàng trong bảng MATHANG).
+CREATE TRIGGER TGCHITIETDATHANG_GIA
+ON CHITIETDATHANG
+AFTER INSERT , UPDATE
+AS
+BEGIN
+    IF EXISTS (SELECT * 
+               FROM MATHANG AS M , INSERTED AS I
+               WHERE M.MAHANG=I.MAHANG AND M.GIAHANG < I.GIABAN)
+    BEGIN
+        PRINT N'GIA BÁN KHÔNG HỢP LỆ ';
+        ROLLBACK TRANSACTION
+    END
+END
+--
+-- BÀI 3: Viết một TRANSACTION thực hiện thêm mới một đơn đặt hàng gồm: Thêm dữ liệu vào bảng DONDATHANG. Thêm một hoặc nhiều dòng dữ liệu vào bảng CHITIETDATHANG. 
+BEGIN TRY
+    BEGIN TRANSACTION;
+    --THÊM ĐƠN ĐẶT HÀNG
+    INSERT INTO DONDATHANG
+    (SOHOADON, MAKHACHHANG, MANHANVIEN, NGAYDATHANG,
+     NGAYGIAOHANG, NGAYCHUYENHANG, NOIGIAOHANG)
+    VALUES
+    ('HD11', 'KH03', 'NV02', GETDATE(),
+     NULL, NULL, N'78 Hùng Vương, Đà Nẵng');
+    --THÊM CHI TIẾT ĐẶT HÀNG
+    INSERT INTO CHITIETDATHANG
+    (SOHOADON, MAHANG, GIABAN, SOLUONG, MUCGIAMGIA)
+    VALUES
+    ('HD11', 'MH01', 7000, 10, 0),
+    ('HD11', 'MH02', 35000, 5, 0);
+    -- NẾU THÀNH CÔNG THÌ LƯU
+    COMMIT TRANSACTION;
+    PRINT N'THÊM ĐƠN ĐẶT HÀNG THÀNH CÔNG';
+END TRY
+BEGIN CATCH
+    -- NẾU CÓ LỖI THÌ HỦY TOÀN BỘ
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+    PRINT N'THÊM ĐƠN ĐẶT HÀNG THẤT BẠI';
+    PRINT ERROR_MESSAGE();
+END CATCH;
+GO
+----==================================================================-
+
+
+--CÂU1
+SELECT DDH.MAKHACHHANG , KH.TENCONGTY
+FROM DONDATHANG DDH, KHACHHANG KH , CHITIETDATHANG CTDH , MATHANG MH
+WHERE DDH.MAKHACHHANG=KH.MAKHACHHANG AND DDH.SOHOADON=CTDH.SOHOADON AND CTDH.MAHANG=MH.MAHANG AND MALOAIHANG='KH01'
+GO
+
+
+--CÂU 3
+CREATE TABLE NHATKY
+(
+	SOHOADON CHAR(7),
+	NGAYDATHANG DATE,
+	THOIDIEMXOA DATETIME,
+)
+GO
+ALTER TRIGGER TG_DONDATHANG
+ON DONDATHANG 
+AFTER DELETE
+AS
+BEGIN
+	UPDATE NHATKY
+	SET SOHOADON=D.SOHOADON , NGAYDATHANG=D.NGAYDATHANG , THOIDIEMXOA=GETDATE()
+	FROM NHATKY AS NK , DELETED AS D
+	WHERE NK.SOHOADON=D.SOHOADON
+END
+GO
+
+
+
+--CÂU 2
+CREATE FUNCTION FN_DDH_CTDH
+(
+	SOHOADON CHAR(10),
+    M
+)
+AS
+BEGIN
+	UPDATE DONDATHANG 
+	INSERT
+END
